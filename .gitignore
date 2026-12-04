@@ -1,0 +1,4 @@
+# custodian run output contains account IDs and resource details
+output/
+.env
+*.swp

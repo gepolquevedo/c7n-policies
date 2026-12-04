@@ -1,0 +1,62 @@
+# Report/notify on resources missing mandatory tags:
+# costcentre, technical-owner, business-owner
+#
+# Replace the example email, account ID, region and queue URL before a real run.
+# --dryrun lists matches without running the notify action.
+
+vars:
+  # A resource matches if ANY of the required tags is missing
+  missing-tags: &missing-tags
+    - or:
+        - "tag:costcentre": absent
+        - "tag:technical-owner": absent
+        - "tag:business-owner": absent
+
+  # Shared notification action (delivered by c7n-mailer)
+  notify: &notify
+    type: notify
+    template: default.html
+    priority_header: "2"
+    subject: "[Tag compliance] Missing mandatory tags - {{ account }} {{ region }}"
+    violation_desc: "Missing one or more of: costcentre, technical-owner, business-owner"
+    action_desc: "Please add the missing tags to these resources"
+    to:
+      - cloud-governance@example.com
+      - resource-owner # resolved from tags by c7n-mailer
+    transport:
+      type: sqs
+      queue: https://sqs.ap-southeast-2.amazonaws.com/123456789012/c7n-mailer
+
+policies:
+  - name: ec2-missing-mandatory-tags
+    resource: aws.ec2
+    description: EC2 instances missing mandatory tags
+    filters:
+      - type: value
+        key: State.Name
+        op: ne
+        value: terminated
+      - and: *missing-tags
+    actions:
+      - *notify
+
+  - name: rds-missing-mandatory-tags
+    resource: aws.rds
+    description: RDS instances missing mandatory tags
+    filters: *missing-tags
+    actions:
+      - *notify
+
+  - name: s3-missing-mandatory-tags
+    resource: aws.s3
+    description: S3 buckets missing mandatory tags
+    filters: *missing-tags
+    actions:
+      - *notify
+
+  - name: ecs-service-missing-mandatory-tags
+    resource: aws.ecs-service
+    description: ECS services missing mandatory tags
+    filters: *missing-tags
+    actions:
+      - *notify

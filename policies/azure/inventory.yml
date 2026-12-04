@@ -1,0 +1,14 @@
+# Read-only: no `actions`, so these only list what matches.
+policies:
+  - name: vm-inventory
+    resource: azure.vm
+
+  - name: disk-unattached
+    resource: azure.disk
+    filters:
+      - type: value
+        key: managedBy
+        value: absent
+
+  - name: storage-inventory
+    resource: azure.storage

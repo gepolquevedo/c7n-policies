@@ -1,0 +1,12 @@
+# Read-only: no `actions`, so these only list what matches.
+policies:
+  - name: ec2-inventory
+    resource: aws.ec2
+
+  - name: ebs-unattached
+    resource: aws.ebs
+    filters:
+      - Attachments: []
+
+  - name: s3-inventory
+    resource: aws.s3
