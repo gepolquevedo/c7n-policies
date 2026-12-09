@@ -55,3 +55,26 @@ The script validates the policies, dry-runs them and writes
 tag values and what is wrong. It works with `ReadOnlyAccess`.
 
 Notifying owners (c7n-mailer) and enforcement are planned for later phases.
+
+## Tag compliance (Azure)
+
+`policies/azure/tag-compliance.yml` applies the same rules as the AWS policy
+(four required tags, same allowed `data-classification` values, report only) to
+23 Azure resource types: resource groups, VMs, scale sets, disks, snapshots,
+storage accounts, SQL servers and databases, PostgreSQL and MySQL flexible
+servers, Cosmos DB, Key Vaults, web apps, App Service plans, AKS, container
+registries, load balancers, public IPs, VNets, NSGs, Redis, Service Bus and Event Hub.
+Resource groups that Azure manages itself (`MC_*`, `NetworkWatcherRG`,
+`DefaultResourceGroup-*`, `cloud-shell-storage-*`) are skipped.
+
+    custodian validate policies/azure/tag-compliance.yml
+
+    az login --use-device-code
+    az account set --subscription <sandbox-id>
+    custodian run --dryrun -s output/azure-tags policies/azure/tag-compliance.yml
+
+Azure treats tag names as case-insensitive, but Custodian does not: a resource
+tagged `CostCentre` is reported as missing `costcentre`. Install the Azure
+provider with `uv tool install c7n --with c7n-azure`, or run on demand with
+`uv tool run --from c7n-azure custodian ...`. `scripts/tag-report.sh` is
+AWS-only for now.

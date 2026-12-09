@@ -1,0 +1,169 @@
+# Tag compliance (report only). Azure equivalent of policies/aws/tag-compliance.yml.
+#
+# A resource is non-compliant if ANY of these is true:
+#   - costcentre, technical-owner, business-owner or data-classification
+#     is missing or has an empty value
+#   - data-classification is not one of the allowed values
+#
+# There are no actions: run with --dryrun and use `custodian report`.
+# Custodian matches tag keys and values case-sensitively, but Azure itself treats
+# tag NAMES as case-insensitive, so `CostCentre` and `costcentre` are the same tag
+# in Azure but only the lowercase form matches here.
+
+vars:
+  tag-noncompliant: &tag-noncompliant
+    or:
+      - "tag:costcentre": empty
+      - "tag:technical-owner": empty
+      - "tag:business-owner": empty
+      - "tag:data-classification": empty
+      - type: value
+        key: "tag:data-classification"
+        op: not-in
+        # Placeholder values: confirm against company data classification policy
+        value: [public, internal, confidential, restricted]
+
+policies:
+  - name: azure-resourcegroup-tag-noncompliant
+    resource: azure.resourcegroup
+    description: Resource groups with missing, empty or invalid governance tags
+    filters:
+      # Skip groups Azure creates and manages itself (AKS nodes, Network Watcher, etc.)
+      - not:
+          - type: value
+            key: name
+            op: regex
+            value: "^(MC_|NetworkWatcherRG|DefaultResourceGroup-|cloud-shell-storage-)"
+      - *tag-noncompliant
+
+  - name: azure-vm-tag-noncompliant
+    resource: azure.vm
+    description: Virtual machines with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-vmss-tag-noncompliant
+    resource: azure.vmss
+    description: VM scale sets with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-disk-tag-noncompliant
+    resource: azure.disk
+    description: Managed disks with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-snapshot-tag-noncompliant
+    resource: azure.snapshot
+    description: Disk snapshots with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-storage-tag-noncompliant
+    resource: azure.storage
+    description: Storage accounts with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-sql-server-tag-noncompliant
+    resource: azure.sql-server
+    description: SQL servers with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-sql-database-tag-noncompliant
+    resource: azure.sql-database
+    description: SQL databases with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-postgresql-flexibleserver-tag-noncompliant
+    resource: azure.postgresql-flexibleserver
+    description: PostgreSQL flexible servers with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-mysql-flexibleserver-tag-noncompliant
+    resource: azure.mysql-flexibleserver
+    description: MySQL flexible servers with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-cosmosdb-tag-noncompliant
+    resource: azure.cosmosdb
+    description: Cosmos DB accounts with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-keyvault-tag-noncompliant
+    resource: azure.keyvault
+    description: Key Vaults with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-webapp-tag-noncompliant
+    resource: azure.webapp
+    description: App Service web apps and function apps with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-appserviceplan-tag-noncompliant
+    resource: azure.appserviceplan
+    description: App Service plans with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-aks-tag-noncompliant
+    resource: azure.aks
+    description: AKS clusters with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-containerregistry-tag-noncompliant
+    resource: azure.containerregistry
+    description: Container registries with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-loadbalancer-tag-noncompliant
+    resource: azure.loadbalancer
+    description: Load balancers with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-publicip-tag-noncompliant
+    resource: azure.publicip
+    description: Public IP addresses with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-vnet-tag-noncompliant
+    resource: azure.vnet
+    description: Virtual networks with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-nsg-tag-noncompliant
+    resource: azure.networksecuritygroup
+    description: Network security groups with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-redis-tag-noncompliant
+    resource: azure.redis
+    description: Azure Cache for Redis instances with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-servicebus-tag-noncompliant
+    resource: azure.servicebus-namespace
+    description: Service Bus namespaces with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: azure-eventhub-tag-noncompliant
+    resource: azure.eventhub
+    description: Event Hub namespaces with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
