@@ -1,62 +1,126 @@
-# Report/notify on resources missing mandatory tags:
-# costcentre, technical-owner, business-owner
+# Tag compliance (report only).
 #
-# Replace the example email, account ID, region and queue URL before a real run.
-# --dryrun lists matches without running the notify action.
+# A resource is non-compliant if ANY of these is true:
+#   - costcentre, technical-owner, business-owner or data-classification
+#     is missing or has an empty value
+#   - data-classification is not one of the allowed values
+#
+# There are no actions: run with --dryrun and use `custodian report`
+# (or scripts/tag-report.sh) to list what matches. Tag keys and values are
+# case-sensitive.
 
 vars:
-  # A resource matches if ANY of the required tags is missing
-  missing-tags: &missing-tags
-    - or:
-        - "tag:costcentre": absent
-        - "tag:technical-owner": absent
-        - "tag:business-owner": absent
-
-  # Shared notification action (delivered by c7n-mailer)
-  notify: &notify
-    type: notify
-    template: default.html
-    priority_header: "2"
-    subject: "[Tag compliance] Missing mandatory tags - {{ account }} {{ region }}"
-    violation_desc: "Missing one or more of: costcentre, technical-owner, business-owner"
-    action_desc: "Please add the missing tags to these resources"
-    to:
-      - cloud-governance@example.com
-      - resource-owner # resolved from tags by c7n-mailer
-    transport:
-      type: sqs
-      queue: https://sqs.ap-southeast-2.amazonaws.com/123456789012/c7n-mailer
+  tag-noncompliant: &tag-noncompliant
+    or:
+      - "tag:costcentre": empty
+      - "tag:technical-owner": empty
+      - "tag:business-owner": empty
+      - "tag:data-classification": empty
+      - type: value
+        key: "tag:data-classification"
+        op: not-in
+        # Placeholder values: confirm against company data classification policy
+        value: [public, internal, confidential, restricted]
 
 policies:
-  - name: ec2-missing-mandatory-tags
+  - name: ec2-tag-noncompliant
     resource: aws.ec2
-    description: EC2 instances missing mandatory tags
+    description: EC2 instances (not terminated) with missing, empty or invalid governance tags
     filters:
       - type: value
         key: State.Name
         op: ne
         value: terminated
-      - and: *missing-tags
-    actions:
-      - *notify
+      - *tag-noncompliant
 
-  - name: rds-missing-mandatory-tags
+  - name: ebs-tag-noncompliant
+    resource: aws.ebs
+    description: EBS volumes with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: rds-tag-noncompliant
     resource: aws.rds
-    description: RDS instances missing mandatory tags
-    filters: *missing-tags
-    actions:
-      - *notify
+    description: RDS instances with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
 
-  - name: s3-missing-mandatory-tags
+  - name: rds-cluster-tag-noncompliant
+    resource: aws.rds-cluster
+    description: RDS/Aurora clusters with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: s3-tag-noncompliant
     resource: aws.s3
-    description: S3 buckets missing mandatory tags
-    filters: *missing-tags
-    actions:
-      - *notify
+    description: S3 buckets with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
 
-  - name: ecs-service-missing-mandatory-tags
+  - name: ecs-service-tag-noncompliant
     resource: aws.ecs-service
-    description: ECS services missing mandatory tags
-    filters: *missing-tags
-    actions:
-      - *notify
+    description: ECS services with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: lambda-tag-noncompliant
+    resource: aws.lambda
+    description: Lambda functions with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: dynamodb-table-tag-noncompliant
+    resource: aws.dynamodb-table
+    description: DynamoDB tables with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: efs-tag-noncompliant
+    resource: aws.efs
+    description: EFS file systems with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: elb-tag-noncompliant
+    resource: aws.elb
+    description: Classic load balancers with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: app-elb-tag-noncompliant
+    resource: aws.app-elb
+    description: Application/Network load balancers with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: vpc-tag-noncompliant
+    resource: aws.vpc
+    description: VPCs with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: kms-key-tag-noncompliant
+    resource: aws.kms-key
+    description: Customer-managed KMS keys with missing, empty or invalid governance tags
+    filters:
+      # AWS-managed keys can't be tagged
+      - KeyManager: CUSTOMER
+      - *tag-noncompliant
+
+  - name: secrets-manager-tag-noncompliant
+    resource: aws.secrets-manager
+    description: Secrets Manager secrets with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: sqs-tag-noncompliant
+    resource: aws.sqs
+    description: SQS queues with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant
+
+  - name: sns-tag-noncompliant
+    resource: aws.sns
+    description: SNS topics with missing, empty or invalid governance tags
+    filters:
+      - *tag-noncompliant

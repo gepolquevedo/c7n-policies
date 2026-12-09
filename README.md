@@ -1,6 +1,9 @@
 # c7n-policies
 
-Starter Cloud Custodian policies. Run these inside the dev container.
+Starter Cloud Custodian policies.
+
+Run `custodian` from a local install (`uv tool install c7n` or `pipx install c7n`),
+or on demand without installing: `uv tool run --from c7n custodian ...`.
 
 ## Log in
 
@@ -29,28 +32,26 @@ Use read-only access while exploring (AWS `ReadOnlyAccess`, Azure `Reader`).
 
 ## Tag compliance (AWS)
 
-`policies/aws/tag-compliance.yml` finds EC2 instances, RDS instances, S3 buckets
-and ECS services missing any of `costcentre`, `technical-owner` or
-`business-owner`. Tag keys are case-sensitive, and a tag with an empty value
-counts as present.
+`policies/aws/tag-compliance.yml` is report only: it has no actions. A resource
+is non-compliant if any of these tags is missing or has an empty value:
 
-    custodian validate policies/aws/tag-compliance.yml
+- `costcentre`
+- `technical-owner`
+- `business-owner`
+- `data-classification`, which must also be one of `public`, `internal`,
+  `confidential` or `restricted` (placeholder values: confirm against company policy)
 
-    # Report only (no notifications sent)
-    custodian run --dryrun --profile <profile> --region <region> \
-      -s output/tags policies/aws/tag-compliance.yml
-    custodian report -s output/tags --format grid \
-      --field costcentre=tag:costcentre \
-      --field technical-owner=tag:technical-owner \
-      --field business-owner=tag:business-owner \
-      policies/aws/tag-compliance.yml
+Tag keys and values are case-sensitive, so `Confidential` is invalid.
 
-Running without `--dryrun` sends matches to SQS. That needs `sqs:SendMessage`
-(more than `ReadOnlyAccess`) and a deployed
-[c7n-mailer](https://cloudcustodian.io/docs/tools/c7n-mailer.html). Replace the
-example email, account ID, region and queue URL in the policy first. For
-`resource-owner` to use the owner tags, set this in `mailer.yml`:
+Resources checked: EC2 instances (not terminated), EBS volumes, RDS instances
+and clusters, S3 buckets, ECS services, Lambda functions, DynamoDB tables, EFS,
+classic and application/network load balancers, VPCs, customer-managed KMS
+keys, Secrets Manager secrets, SQS queues and SNS topics.
 
-    contact_tags:
-      - technical-owner
-      - business-owner
+    scripts/tag-report.sh <profile> [region]   # region defaults to ap-southeast-2
+
+The script validates the policies, dry-runs them and writes
+`output/tags/tag-compliance.csv`: one row per non-compliant resource with its
+tag values and what is wrong. It works with `ReadOnlyAccess`.
+
+Notifying owners (c7n-mailer) and enforcement are planned for later phases.
