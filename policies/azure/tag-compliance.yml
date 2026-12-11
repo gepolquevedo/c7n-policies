@@ -3,6 +3,7 @@
 # A resource is non-compliant if ANY of these is true:
 #   - costcentre, technical-owner, business-owner or data-classification
 #     is missing or has an empty value
+#   - costcentre is not a whole number (digits only)
 #   - data-classification is not one of the allowed values
 #
 # There are no actions: run with --dryrun and use `custodian report`.
@@ -13,7 +14,12 @@
 vars:
   tag-noncompliant: &tag-noncompliant
     or:
-      - "tag:costcentre": empty
+      # costcentre must be digits only; this also catches missing and empty
+      - not:
+          - type: value
+            key: "tag:costcentre"
+            op: regex
+            value: '^[0-9]+\Z'
       - "tag:technical-owner": empty
       - "tag:business-owner": empty
       - "tag:data-classification": empty

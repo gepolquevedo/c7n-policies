@@ -35,7 +35,8 @@ Use read-only access while exploring (AWS `ReadOnlyAccess`, Azure `Reader`).
 `policies/aws/tag-compliance.yml` is report only: it has no actions. A resource
 is non-compliant if any of these tags is missing or has an empty value:
 
-- `costcentre`
+- `costcentre`, which must also be a whole number (digits only, so `CC100`,
+  `12.5`, `-1` and `" 42"` are invalid)
 - `technical-owner`
 - `business-owner`
 - `data-classification`, which must also be one of `public`, `internal`,
