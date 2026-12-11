@@ -35,7 +35,9 @@ python3 -I - "$OUT" "$REGION" <<'PY'
 import csv, json, pathlib, re, sys
 
 out, region = pathlib.Path(sys.argv[1]), sys.argv[2]
-tags = ["costcentre", "technical-owner", "business-owner", "data-classification"]
+cc_keys = ["costcentre", "CostCentre"]  # either spelling is accepted
+required = ["technical-owner", "business-owner", "data-classification"]
+tags = cc_keys + required
 id_keys = [
     "InstanceId", "VolumeId", "DBInstanceIdentifier", "DBClusterIdentifier",
     "serviceArn", "FunctionName", "TableName", "FileSystemId",
@@ -52,12 +54,16 @@ for f in sorted(out.glob("*/resources.json")):
         rid = next((r[k] for k in id_keys if r.get(k)), "?")
         rtags = {t.get("Key"): t.get("Value") for t in r.get("Tags") or []}
         problems = []
-        for t in tags:
+        present = [k for k in cc_keys if k in rtags]
+        if not any(re.fullmatch(r"[0-9]+", rtags[k] or "") for k in present):
+            if not present:
+                problems.append("costcentre missing")
+            for k in present:
+                v = rtags[k]
+                problems.append(f"{k} not an integer ({v})" if v else f"{k} empty")
+        for t in required:
             if not rtags.get(t):
                 problems.append(f"{t} {'empty' if t in rtags else 'missing'}")
-        cc = rtags.get("costcentre")
-        if cc and not re.fullmatch(r"[0-9]+", cc):
-            problems.append(f"costcentre not an integer ({cc})")
         dc = rtags.get("data-classification")
         if dc and dc not in ("public", "internal", "confidential", "restricted"):
             problems.append(f"data-classification invalid ({dc})")

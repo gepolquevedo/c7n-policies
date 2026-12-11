@@ -1,25 +1,32 @@
 # Tag compliance (report only). Azure equivalent of policies/aws/tag-compliance.yml.
 #
 # A resource is non-compliant if ANY of these is true:
-#   - costcentre, technical-owner, business-owner or data-classification
-#     is missing or has an empty value
-#   - costcentre is not a whole number (digits only)
+#   - technical-owner, business-owner or data-classification is missing or
+#     has an empty value
+#   - neither costcentre nor CostCentre is a whole number (digits only)
 #   - data-classification is not one of the allowed values
 #
 # There are no actions: run with --dryrun and use `custodian report`.
 # Custodian matches tag keys and values case-sensitively, but Azure itself treats
-# tag NAMES as case-insensitive, so `CostCentre` and `costcentre` are the same tag
-# in Azure but only the lowercase form matches here.
+# tag NAMES as case-insensitive. Only costcentre has both spellings accepted;
+# other tags must use the lowercase form to match here.
 
 vars:
   tag-noncompliant: &tag-noncompliant
     or:
-      # costcentre must be digits only; this also catches missing and empty
-      - not:
-          - type: value
-            key: "tag:costcentre"
-            op: regex
-            value: '^[0-9]+\Z'
+      # Either spelling is accepted: fails only if NEITHER costcentre nor
+      # CostCentre holds digits (so missing and empty fail too)
+      - and:
+          - not:
+              - type: value
+                key: "tag:costcentre"
+                op: regex
+                value: '^[0-9]+\Z'
+          - not:
+              - type: value
+                key: "tag:CostCentre"
+                op: regex
+                value: '^[0-9]+\Z'
       - "tag:technical-owner": empty
       - "tag:business-owner": empty
       - "tag:data-classification": empty

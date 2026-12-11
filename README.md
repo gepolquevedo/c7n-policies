@@ -33,10 +33,10 @@ Use read-only access while exploring (AWS `ReadOnlyAccess`, Azure `Reader`).
 ## Tag compliance (AWS)
 
 `policies/aws/tag-compliance.yml` is report only: it has no actions. A resource
-is non-compliant if any of these tags is missing or has an empty value:
+is non-compliant if any of these tags is missing, empty or invalid:
 
-- `costcentre`, which must also be a whole number (digits only, so `CC100`,
-  `12.5`, `-1` and `" 42"` are invalid)
+- `costcentre` or `CostCentre` (either spelling is accepted), which must be a
+  whole number (digits only, so `CC100`, `12.5`, `-1` and `" 42"` are invalid)
 - `technical-owner`
 - `business-owner`
 - `data-classification`, which must also be one of `public`, `internal`,
@@ -74,8 +74,9 @@ Resource groups that Azure manages itself (`MC_*`, `NetworkWatcherRG`,
     az account set --subscription <sandbox-id>
     custodian run --dryrun -s output/azure-tags policies/azure/tag-compliance.yml
 
-Azure treats tag names as case-insensitive, but Custodian does not: a resource
-tagged `CostCentre` is reported as missing `costcentre`. Install the Azure
+Azure treats tag names as case-insensitive, but Custodian does not: apart from
+the two accepted cost centre spellings, a tag such as `Business-Owner` is
+reported as missing `business-owner`. Install the Azure
 provider with `uv tool install c7n --with c7n-azure`, or run on demand with
 `uv tool run --from c7n-azure custodian ...`. `scripts/tag-report.sh` is
 AWS-only for now.
